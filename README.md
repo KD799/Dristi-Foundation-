@@ -174,10 +174,6 @@ The application uses email/password authentication. Phone numbers are optional c
 
 ---
 
-The admin sign-in route is `/admin/login`. It is not linked in public navigation, but keeping the URL private is **not** an access control.
-
----
-
 ## Available Scripts
 
 | Command | Purpose |
@@ -199,15 +195,5 @@ The application is deployed on [Vercel](https://vercel.com/).
 4. Deploy.
 
 `vercel.json` provides the SPA fallback and security response headers, including the Content Security Policy. Update the policy only when intentionally adding another trusted resource host.
-
----
-
-## Production Checklist
-
-- [ ] Replace the placeholder organization address and registration number in `src/config/orgInfo.js` with verified details.
-- [ ] Confirm production Supabase email, redirect, and administrator MFA settings.
-- [ ] Review Row Level Security and Storage policies whenever the schema or data access patterns change.
-- [ ] Run `npm run lint` and `npm run build` with no errors.
-- [ ] Run `npm audit` and address relevant findings.
 
 ---
