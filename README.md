@@ -174,29 +174,6 @@ The application uses email/password authentication. Phone numbers are optional c
 
 ---
 
-## Administrator Access
-
-New accounts always receive the `user` role. Administrator access requires **all** of the following:
-
-1. The `admin` role on the user's profile.
-2. The owner-controlled `admin_mfa_enabled` flag.
-3. An MFA-authenticated (`aal2`) session.
-
-A trusted project owner should verify the person's identity and authenticator out of band **before** granting access. Do not enable the flag before verification.
-
-To grant access, run the following in the Supabase SQL Editor, using the administrator's email:
-
-```sql
-update public.profiles
-set role = 'admin',
-    admin_mfa_enabled = true
-where id = (
-  select id
-  from auth.users
-  where email = 'admin@example.com'
-);
-```
-
 The admin sign-in route is `/admin/login`. It is not linked in public navigation, but keeping the URL private is **not** an access control.
 
 ---
