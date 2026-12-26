@@ -1,6 +1,28 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+
+function AmbulanceIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10 10H6" />
+      <path d="M8 8v4" />
+      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+      <path d="M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14" />
+      <circle cx="17" cy="18" r="2" />
+      <circle cx="7" cy="18" r="2" />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const {
@@ -12,6 +34,8 @@ export default function Navbar() {
     signOut,
   } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isAmbulanceActive = pathname === "/ambulance";
   const [menuOpen, setMenuOpen] = useState(false);
   const [signOutError, setSignOutError] = useState("");
 
@@ -30,7 +54,6 @@ export default function Navbar() {
     { to: "/about", label: "About" },
     { to: "/our-work", label: "Our Work" },
     { to: "/updates", label: "Updates" },
-    { to: "/ambulance", label: "Ambulance" },
   ];
 
   const citizenLinks =
@@ -112,6 +135,31 @@ export default function Navbar() {
               </Link>
             ))}
 
+            {/* Emergency Ambulance Pill Badge */}
+            <Link
+              to="/ambulance"
+              className={`ml-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 ${
+                isAmbulanceActive
+                  ? "bg-red-600 text-white border-red-600 shadow-sm shadow-red-200"
+                  : "bg-red-50 text-red-700 border-red-200 hover:bg-red-600 hover:text-white hover:border-red-600 hover:shadow-sm hover:shadow-red-200"
+              }`}
+            >
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span
+                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                    isAmbulanceActive ? "bg-white" : "bg-red-400"
+                  }`}
+                />
+                <span
+                  className={`relative inline-flex rounded-full h-2 w-2 ${
+                    isAmbulanceActive ? "bg-white" : "bg-red-500"
+                  }`}
+                />
+              </span>
+              <AmbulanceIcon className="w-4 h-4" />
+              <span>Ambulance</span>
+            </Link>
+
             {/* Auth Actions */}
             <div className="ml-3 pl-3 border-l border-gray-200 flex items-center gap-2">
               {user ? (
@@ -186,6 +234,31 @@ export default function Navbar() {
       {menuOpen && (
         <div className="md:hidden border-t border-gray-200 bg-white shadow-lg">
           <div className="px-3 pt-3 pb-4 space-y-1">
+            <Link
+              to="/ambulance"
+              onClick={() => setMenuOpen(false)}
+              className={`mb-2 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold border transition-all ${
+                isAmbulanceActive
+                  ? "bg-red-600 text-white border-red-600 shadow-sm"
+                  : "bg-red-50 text-red-700 border-red-200 hover:bg-red-600 hover:text-white hover:border-red-600"
+              }`}
+            >
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span
+                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                    isAmbulanceActive ? "bg-white" : "bg-red-400"
+                  }`}
+                />
+                <span
+                  className={`relative inline-flex rounded-full h-2 w-2 ${
+                    isAmbulanceActive ? "bg-white" : "bg-red-500"
+                  }`}
+                />
+              </span>
+              <AmbulanceIcon className="w-4 h-4" />
+              <span>Emergency Ambulance</span>
+            </Link>
+
             {publicLinks.map((link) => (
               <Link
                 key={link.to}
