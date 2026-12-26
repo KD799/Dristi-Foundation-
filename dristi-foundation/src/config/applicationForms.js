@@ -2,6 +2,7 @@ export const applicationCategories = [
   { value: "eye_camp", label: "👁️ Eye Checkup" },
   { value: "book_distribution", label: "📚 Book Distribution" },
   { value: "flood_relief", label: "🌊 Flood Relief" },
+  { value: "ambulance", label: "🚑 Ambulance Service" },
   { value: "general", label: "🤝 Community Program" },
   { value: "custom", label: "✨ Other / Custom" },
 ];

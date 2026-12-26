@@ -11,6 +11,7 @@ import Home from "./pages/public/Home";
 import About from "./pages/public/About";
 import OurWork from "./pages/public/OurWork";
 import Updates from "./pages/public/Updates";
+import Ambulance from "./pages/public/Ambulance";
 import AtelierNorth from "./pages/public/AtelierNorth";
 
 // Auth pages
@@ -29,6 +30,7 @@ import AccountSecurity from "./pages/user/AccountSecurity";
 import Dashboard from "./pages/admin/Dashboard";
 import ManagePosts from "./pages/admin/ManagePosts";
 import ManageEvents from "./pages/admin/ManageEvents";
+import ManageAmbulance from "./pages/admin/ManageAmbulance";
 import Registrations from "./pages/admin/Registrations";
 
 class ErrorBoundary extends React.Component {
@@ -98,6 +100,7 @@ function App() {
             <Route path="/about" element={<About />} />
             <Route path="/our-work" element={<OurWork />} />
             <Route path="/updates" element={<Updates />} />
+            <Route path="/ambulance" element={<Ambulance />} />
             <Route path="/login" element={<Login />} />
             <Route path="/admin/login" element={<Login adminOnly />} />
             <Route path="/signup" element={<Signup />} />
@@ -190,6 +193,14 @@ function App() {
               element={
                 <AdminRoute>
                   <Registrations />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/ambulance"
+              element={
+                <AdminRoute>
+                  <ManageAmbulance />
                 </AdminRoute>
               }
             />
