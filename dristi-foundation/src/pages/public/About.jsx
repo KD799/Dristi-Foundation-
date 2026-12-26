@@ -126,7 +126,7 @@ export default function About() {
             Get Involved
           </Link>
           <p className="mt-10 font-semibold text-indigo-800">
-            Dristi Foundation — Serving the Community, Supporting Lives.
+            Drishti Foundation — Serving the Community, Supporting Lives.
           </p>
         </div>
       </section>

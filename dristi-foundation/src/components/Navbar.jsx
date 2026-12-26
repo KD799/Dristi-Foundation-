@@ -66,12 +66,12 @@ export default function Navbar() {
             <Link to="/" className="flex items-center space-x-2.5">
               <img
                 src="/logo.jpg"
-                alt="Dristi Foundation logo"
+                alt="Drishti Foundation logo"
                 className="h-10 w-10 rounded-full object-cover ring-2 ring-indigo-100 bg-white shadow-sm"
               />
               <div>
                 <span className="text-xl font-bold text-indigo-700 tracking-tight">
-                  Dristi Foundation
+                  Drishti Foundation
                 </span>
                 <span className="hidden sm:inline-block ml-2 text-[10px] uppercase font-semibold tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   Tripura

@@ -49,7 +49,7 @@ export default function AccountSecurity() {
       const { data: enrollment, error: enrollmentError } =
         await supabase.auth.mfa.enroll({
           factorType: "totp",
-          friendlyName: "Dristi Foundation account",
+          friendlyName: "Drishti Foundation account",
         });
       if (enrollmentError) throw enrollmentError;
 

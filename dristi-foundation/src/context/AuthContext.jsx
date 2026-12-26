@@ -29,39 +29,41 @@ export function AuthProvider({ children }) {
       }
 
       try {
-        const [profileResult, assuranceResult] = await Promise.all([
-          supabase
+        let profileResult = await supabase
+          .from("profiles")
+          .select("id, full_name, phone, address, role, admin_mfa_enabled")
+          .eq("id", currentUser.id)
+          .maybeSingle();
+
+        // If the DB hasn't had the admin_mfa_enabled migration yet, fall back cleanly
+        if (
+          profileResult.error &&
+          /admin_mfa_enabled/i.test(profileResult.error.message || "")
+        ) {
+          profileResult = await supabase
             .from("profiles")
-            .select("id, full_name, phone, address, role, admin_mfa_enabled")
+            .select("id, full_name, phone, address, role")
             .eq("id", currentUser.id)
-            .maybeSingle(),
-          supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-        ]);
+            .maybeSingle();
+        }
+
+        const assuranceResult = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
 
         if (!active || request !== profileRequest) return;
 
-        if (assuranceResult.error) {
-          throw assuranceResult.error;
+        if (!assuranceResult.error) {
+          setAssuranceLevel(assuranceResult.data.currentLevel);
+        } else {
+          console.warn("Could not read MFA assurance level:", assuranceResult.error.message);
+          setAssuranceLevel(null);
         }
-        setAssuranceLevel(assuranceResult.data.currentLevel);
 
         if (profileResult.error) {
-          // If table doesn't exist yet or query fails, provide fallback so user isn't stuck
           console.warn("Could not load profile from profiles table:", profileResult.error.message);
-          const fallback = {
-            id: currentUser.id,
-            full_name:
-              currentUser.user_metadata?.full_name ||
-              currentUser.email?.split("@")[0] ||
-              "Citizen",
-            phone: currentUser.user_metadata?.phone || "",
-            address: currentUser.user_metadata?.address || "",
-            role: "user",
-          };
-          setProfile(fallback);
-          setRole("user");
+          setProfile(null);
+          setRole(null);
           setAdminMfaEnabled(false);
-          setAuthError("");
+          setAuthError(`Unable to load account profile: ${profileResult.error.message}`);
         } else if (!profileResult.data) {
           // User exists in auth.users but has no row in profiles
           const newProfile = {
@@ -75,7 +77,6 @@ export function AuthProvider({ children }) {
             role: "user",
           };
 
-          // Try to insert it
           const { data: created, error: createError } = await supabase
             .from("profiles")
             .insert(newProfile)
@@ -97,14 +98,11 @@ export function AuthProvider({ children }) {
         }
       } catch (err) {
         console.error("Profile load exception:", err);
-        setRole("user");
+        setRole(null);
         setAdminMfaEnabled(false);
         setAssuranceLevel(null);
-        setProfile({
-          id: currentUser.id,
-          full_name: currentUser.email?.split("@")[0] || "User",
-          role: "user",
-        });
+        setProfile(null);
+        setAuthError(err.message || "Unable to verify account session.");
       } finally {
         if (active && request === profileRequest) {
           setLoading(false);
