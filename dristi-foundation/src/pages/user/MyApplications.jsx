@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { getMyRegistrations } from "../../services/registrationService";
+import { getMyAmbulanceRequests } from "../../services/ambulanceService";
 import Loader from "../../components/Loader";
 
 const statusStyles = {
@@ -25,14 +26,21 @@ const statusStyles = {
 export default function MyApplications() {
   const { user, profile } = useAuth();
   const [registrations, setRegistrations] = useState([]);
+  const [ambulanceRequests, setAmbulanceRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
   useEffect(() => {
     if (user) {
-      getMyRegistrations(user.id)
-        .then(setRegistrations)
+      Promise.all([
+        getMyRegistrations(user.id),
+        getMyAmbulanceRequests(user.id).catch(() => []),
+      ])
+        .then(([regs, ambReqs]) => {
+          setRegistrations(regs);
+          setAmbulanceRequests(ambReqs);
+        })
         .catch((loadError) => setError(loadError.message))
         .finally(() => setLoading(false));
     }
@@ -244,6 +252,50 @@ export default function MyApplications() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* Ambulance Requests (if user submitted while signed in) */}
+        {ambulanceRequests.length > 0 && (
+          <div className="mt-10">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <span>🚑</span> My Ambulance Requests
+              </h2>
+              <Link
+                to="/ambulance"
+                className="text-xs font-bold text-red-600 hover:text-red-800"
+              >
+                New Request →
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {ambulanceRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-900">
+                      {req.patient_name} —{" "}
+                      <span className="capitalize font-medium text-gray-600">
+                        {req.emergency_type.replace("_", " ")}
+                      </span>
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Pickup: {req.pickup_address}
+                      {req.destination ? ` → ${req.destination}` : ""}
+                    </p>
+                    <p className="text-[11px] text-gray-400 mt-1">
+                      Requested: {new Date(req.created_at).toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                  <span className="self-start sm:self-center px-3 py-1 rounded-full text-xs font-bold capitalize bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    {req.status}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

@@ -57,7 +57,20 @@ export default function Home() {
       {/* Citizen Quick Services Banner */}
       <section className="bg-white border-b border-gray-100 py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Link
+              to="/ambulance"
+              className="p-4 rounded-xl border border-red-200 bg-red-50/40 hover:border-red-400 hover:bg-red-50 transition-all flex items-center gap-3 group"
+            >
+              <div className="w-10 h-10 rounded-lg bg-red-100 text-red-700 flex items-center justify-center text-xl flex-shrink-0 group-hover:scale-110 transition-transform">
+                🚑
+              </div>
+              <div>
+                <p className="text-xs font-bold text-red-900">Emergency Ambulance</p>
+                <p className="text-[11px] text-red-700">Request without login • Call now</p>
+              </div>
+            </Link>
+
             <Link
               to="/events"
               className="p-4 rounded-xl border border-gray-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all flex items-center gap-3 group"
@@ -111,7 +124,7 @@ export default function Home() {
               What We Do
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {ORG.works.map((work) => (
               <div
                 key={work.title}

@@ -5,6 +5,7 @@ export const ORG = {
   registrationNo: "123456",
   email: "drishtifoundation2018@gmail.com",
   phone: "+91 94363 39972",
+  ambulanceHotline: "+91 94363 39972",
   works: [
     {
       title: "Eye Checkup Camps",
@@ -21,6 +22,10 @@ export const ORG = {
       description: "Providing relief materials and support to flood-affected communities in Tripura.",
       icon: "🌊",
     },
-
+    {
+      title: "Ambulance Service",
+      description: "Emergency and referral ambulance support for families across Kumarghat & nearby areas.",
+      icon: "🚑",
+    },
   ],
 };

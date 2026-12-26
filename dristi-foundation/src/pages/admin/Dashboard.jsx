@@ -11,12 +11,16 @@ export default function Dashboard() {
   useEffect(() => {
     async function loadStats() {
       try {
-        const [postsRes, eventsRes, regsRes, pendingRes] = await Promise.all([
+        const [postsRes, eventsRes, regsRes, pendingRes, ambPendingRes] = await Promise.all([
           supabase.from("posts").select("id", { count: "exact", head: true }),
           supabase.from("events").select("id", { count: "exact", head: true }),
           supabase.from("registrations").select("id", { count: "exact", head: true }),
           supabase
             .from("registrations")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "pending"),
+          supabase
+            .from("ambulance_requests")
             .select("id", { count: "exact", head: true })
             .eq("status", "pending"),
         ]);
@@ -30,6 +34,7 @@ export default function Dashboard() {
           events: eventsRes.count ?? 0,
           registrations: regsRes.count ?? 0,
           pending: pendingRes.count ?? 0,
+          ambulancePending: ambPendingRes.error ? 0 : (ambPendingRes.count ?? 0),
         });
       } catch (loadError) {
         setError(loadError.message);
@@ -71,6 +76,13 @@ export default function Dashboard() {
       link: "/admin/registrations",
       color: "bg-orange-50 text-orange-700",
     },
+    {
+      title: "Pending Ambulance",
+      value: stats?.ambulancePending ?? 0,
+      icon: "🚑",
+      link: "/admin/ambulance",
+      color: "bg-red-50 text-red-700",
+    },
   ];
 
   return (
@@ -84,7 +96,7 @@ export default function Dashboard() {
           </p>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
           {cards.map((card) => (
             <Link
               key={card.title}
@@ -110,7 +122,17 @@ export default function Dashboard() {
           <h2 className="text-xl font-semibold text-gray-900 mb-4">
             Quick Actions
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Link
+              to="/admin/ambulance"
+              className="flex items-center gap-3 p-4 rounded-lg border border-red-200 hover:border-red-400 hover:bg-red-50 transition-colors"
+            >
+              <span className="text-2xl">🚑</span>
+              <div>
+                <p className="font-medium text-gray-900">Manage Ambulance</p>
+                <p className="text-sm text-gray-500">Availability &amp; dispatch</p>
+              </div>
+            </Link>
             <Link
               to="/admin/posts"
               className="flex items-center gap-3 p-4 rounded-lg border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50 transition-colors"

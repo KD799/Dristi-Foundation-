@@ -112,13 +112,6 @@ export function AuthProvider({ children }) {
       }
     };
 
-    // Initial session check
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
-      void loadProfile(currentUser);
-    });
-
     const { data: subscription } = supabase.auth.onAuthStateChange(
       (event, session) => {
         const currentUser = session?.user ?? null;

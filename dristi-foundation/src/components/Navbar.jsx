@@ -30,6 +30,7 @@ export default function Navbar() {
     { to: "/about", label: "About" },
     { to: "/our-work", label: "Our Work" },
     { to: "/updates", label: "Updates" },
+    { to: "/ambulance", label: "Ambulance" },
   ];
 
   const citizenLinks =
@@ -41,13 +42,19 @@ export default function Navbar() {
         ]
       : [];
 
-  const adminLinks = isAdmin && adminMfaEnabled && assuranceLevel === "aal2"
-    ? [
-        { to: "/admin", label: "Dashboard" },
-        { to: "/admin/events", label: "Manage Events" },
-        { to: "/admin/posts", label: "Manage Posts" },
-        { to: "/admin/registrations", label: "Registrations" },
-      ]
+  const adminLinks = isAdmin
+    ? adminMfaEnabled && assuranceLevel === "aal2"
+      ? [
+          { to: "/admin", label: "Dashboard" },
+          { to: "/admin/events", label: "Manage Events" },
+          { to: "/admin/posts", label: "Manage Posts" },
+          { to: "/admin/registrations", label: "Registrations" },
+          { to: "/admin/ambulance", label: "Ambulance" },
+        ]
+      : [
+          { to: "/admin/login", label: "Verify Admin" },
+          { to: "/account/security", label: "Account Security" },
+        ]
     : [];
 
   return (
