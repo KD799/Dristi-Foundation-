@@ -23,8 +23,17 @@ export default function Login({ adminOnly = false }) {
   const [mfaStarting, setMfaStarting] = useState(false);
   const [mfaFlow, setMfaFlow] = useState(null);
   const [verificationCode, setVerificationCode] = useState("");
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const mfaStartedForUser = useRef(null);
+  const mfaInputRef = useRef(null);
   const needsOwnerApproval = role === "admin" && !adminMfaEnabled;
+
+  useEffect(() => {
+    if (mfaFlow?.type === "challenge" && mfaInputRef.current) {
+      mfaInputRef.current.focus();
+    }
+  }, [mfaFlow]);
 
   const startAdminMfa = useCallback(async (userId) => {
     if (mfaStartedForUser.current === userId) return;
@@ -55,6 +64,9 @@ export default function Login({ adminOnly = false }) {
       setError(
         "No verified authenticator is enrolled for this administrator account. Set one up in Account Security to continue.",
       );
+    } catch (mfaError) {
+      mfaStartedForUser.current = null;
+      throw mfaError;
     } finally {
       setMfaStarting(false);
     }
@@ -126,10 +138,7 @@ export default function Login({ adminOnly = false }) {
       }
 
       const expectedRole = adminOnly ? "admin" : "user";
-      if (
-        profile?.role !== expectedRole ||
-        (adminOnly && profile.admin_mfa_enabled !== true)
-      ) {
+      if (profile?.role !== expectedRole) {
         const { error: signOutError } = await supabase.auth.signOut();
         if (signOutError) throw signOutError;
         if (!profile) {
@@ -137,18 +146,18 @@ export default function Login({ adminOnly = false }) {
             "No profile record is visible for this account. The project owner should run supabase/schema.sql in Supabase, then try again.",
           );
         }
-        if (adminOnly && profile.role === "admin") {
-          throw new Error(
-            "Administrator access is not enabled for this account. The project owner must verify your authenticator setup and approve admin MFA access.",
-          );
-        }
+        // Keep citizen & admin login responses generic so admin accounts aren't exposed
         throw new Error(
           adminOnly
             ? "This account is not authorized for administrator access."
-            : "This is an administrator account. Use the administrator sign-in page.",
+            : "Unable to sign in with these credentials on this portal.",
         );
       }
       if (adminOnly) {
+        if (profile.admin_mfa_enabled !== true) {
+          // Stay signed in so the pending admin can enroll their authenticator in Account Security
+          return;
+        }
         await startAdminMfa(data.user.id);
       } else {
         navigate(location.state?.from?.pathname || "/events", {
@@ -171,8 +180,7 @@ export default function Login({ adminOnly = false }) {
     }
   };
 
-  const handleMfaVerification = async (event) => {
-    event.preventDefault();
+  const verifyMfaCode = useCallback(async (codeValue) => {
     if (!mfaFlow) return;
     setError("");
     setLoading(true);
@@ -185,7 +193,7 @@ export default function Login({ adminOnly = false }) {
       const { error: verifyError } = await supabase.auth.mfa.verify({
         factorId: mfaFlow.factorId,
         challengeId: challenge.id,
-        code: verificationCode.trim(),
+        code: codeValue.trim(),
       });
       if (verifyError) throw verifyError;
 
@@ -199,6 +207,30 @@ export default function Login({ adminOnly = false }) {
     } finally {
       setLoading(false);
       setVerificationCode("");
+    }
+  }, [mfaFlow, navigate, refreshAssuranceLevel]);
+
+  const handleMfaVerification = async (event) => {
+    event.preventDefault();
+    await verifyMfaCode(verificationCode);
+  };
+
+  const handlePasswordReset = async (event) => {
+    event.preventDefault();
+    setError("");
+    setResetSent(false);
+    setLoading(true);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo: window.location.origin + (adminOnly ? "/admin/login" : "/login") },
+      );
+      if (resetError) throw resetError;
+      setResetSent(true);
+    } catch (resetError) {
+      setError(resetError.message || "Unable to send password reset email.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -269,10 +301,16 @@ export default function Login({ adminOnly = false }) {
           {adminOnly && needsOwnerApproval ? (
             <div className="space-y-4">
               <p className="text-sm leading-relaxed text-gray-700">
-                The project owner must verify your identity and authenticator
-                setup through a trusted channel, then enable administrator MFA
-                approval for this account.
+                Set up your authenticator app in Account Security first. Then
+                ask the project owner to verify your setup and enable
+                administrator MFA approval for this account.
               </p>
+              <Link
+                to="/account/security"
+                className="block w-full rounded-xl bg-indigo-600 px-4 py-3 text-center font-semibold text-white hover:bg-indigo-700"
+              >
+                Set up authenticator
+              </Link>
               <button
                 type="button"
                 onClick={async () => {
@@ -334,6 +372,7 @@ export default function Login({ adminOnly = false }) {
                   Authenticator code
                 </label>
                 <input
+                  ref={mfaInputRef}
                   id="mfa-code"
                   type="text"
                   inputMode="numeric"
@@ -342,9 +381,13 @@ export default function Login({ adminOnly = false }) {
                   maxLength={6}
                   required
                   value={verificationCode}
-                  onChange={(event) =>
-                    setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                  }
+                  onChange={(event) => {
+                    const digits = event.target.value.replace(/\D/g, "").slice(0, 6);
+                    setVerificationCode(digits);
+                    if (digits.length === 6 && !loading) {
+                      void verifyMfaCode(digits);
+                    }
+                  }}
                   className="w-full rounded-xl border border-gray-300 px-4 py-3 text-center text-lg tracking-[0.4em] focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   placeholder="000000"
                 />
@@ -356,8 +399,73 @@ export default function Login({ adminOnly = false }) {
               >
                 {loading ? "Verifying…" : "Verify and continue"}
               </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await signOut();
+                    setMfaFlow(null);
+                    setVerificationCode("");
+                    setError("");
+                    mfaStartedForUser.current = null;
+                  } catch (signOutError) {
+                    setError(signOutError.message || "Unable to sign out.");
+                  }
+                }}
+                className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Sign out / use another account
+              </button>
             </form>
           ) : !needsOwnerApproval && !mfaFlow && (!mfaStarting || !user) ? (
+            resetMode ? (
+              <form onSubmit={handlePasswordReset} className="space-y-5">
+                {resetSent && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+                  >
+                    If an account exists for that email, a password reset link has been sent.
+                  </div>
+                )}
+                <div>
+                  <label
+                    htmlFor="reset-email"
+                    className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5"
+                  >
+                    Email address
+                  </label>
+                  <input
+                    id="reset-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                    placeholder="you@example.com"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3.5 px-4 rounded-xl font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {loading ? "Sending…" : "Send reset link"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetMode(false);
+                    setResetSent(false);
+                    setError("");
+                  }}
+                  className="w-full text-sm font-medium text-indigo-600 hover:text-indigo-800"
+                >
+                  ← Back to sign in
+                </button>
+              </form>
+            ) : (
             <form onSubmit={handleLogin} className="space-y-5">
             <div>
               <label
@@ -404,6 +512,18 @@ export default function Login({ adminOnly = false }) {
                 className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                 placeholder="Enter your password"
               />
+              <div className="mt-1.5 text-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetMode(true);
+                    setError("");
+                  }}
+                  className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                >
+                  Forgot password?
+                </button>
+              </div>
             </div>
 
             <button
@@ -414,6 +534,7 @@ export default function Login({ adminOnly = false }) {
               {loading ? "Signing in..." : "Sign in →"}
             </button>
             </form>
+            )
           ) : null}
 
           {!adminOnly && (

@@ -42,14 +42,19 @@ export default function Navbar() {
         ]
       : [];
 
-  const adminLinks = isAdmin && adminMfaEnabled && assuranceLevel === "aal2"
-    ? [
-        { to: "/admin", label: "Dashboard" },
-        { to: "/admin/events", label: "Manage Events" },
-        { to: "/admin/posts", label: "Manage Posts" },
-        { to: "/admin/registrations", label: "Registrations" },
-        { to: "/admin/ambulance", label: "Ambulance" },
-      ]
+  const adminLinks = isAdmin
+    ? adminMfaEnabled && assuranceLevel === "aal2"
+      ? [
+          { to: "/admin", label: "Dashboard" },
+          { to: "/admin/events", label: "Manage Events" },
+          { to: "/admin/posts", label: "Manage Posts" },
+          { to: "/admin/registrations", label: "Registrations" },
+          { to: "/admin/ambulance", label: "Ambulance" },
+        ]
+      : [
+          { to: "/admin/login", label: "Verify Admin" },
+          { to: "/account/security", label: "Account Security" },
+        ]
     : [];
 
   return (

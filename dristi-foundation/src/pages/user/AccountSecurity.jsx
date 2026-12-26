@@ -4,7 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../services/supabaseClient";
 
 export default function AccountSecurity() {
-  const { isAdmin, refreshAssuranceLevel } = useAuth();
+  const { user, isAdmin, refreshAssuranceLevel } = useAuth();
   const [factor, setFactor] = useState(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -19,6 +19,7 @@ export default function AccountSecurity() {
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("role")
+        .eq("id", user.id)
         .maybeSingle();
       if (profileError) throw profileError;
       if (profile?.role !== "user" && profile?.role !== "admin") {
