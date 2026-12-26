@@ -49,7 +49,7 @@ export default function Updates() {
                 No Updates Published Yet
               </h3>
               <p className="text-xs text-gray-500">
-                Check back soon! Recent updates and announcements from Dristi Foundation will be
+                Check back soon! Recent updates and announcements from Drishti Foundation will be
                 posted here.
               </p>
             </div>

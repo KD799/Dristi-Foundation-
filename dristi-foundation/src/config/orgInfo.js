@@ -1,5 +1,5 @@
 export const ORG = {
-  name: "Dristi Foundation",
+  name: "Drishti Foundation",
   tagline: "Empowering Communities, Enlightening Lives",
   address: " Kumarghat, Tripura",
   registrationNo: "123456",

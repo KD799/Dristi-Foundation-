@@ -228,7 +228,7 @@ export default function EyeCampForm() {
               Book Your Eye Checkup Appointment
             </h1>
             <p className="text-xs text-gray-500 mt-1">
-              Fill in patient details below. All consultations and spectacles provided by Dristi
+              Fill in patient details below. All consultations and spectacles provided by Drishti
               Foundation are completely free of charge.
             </p>
           </div>

@@ -95,7 +95,7 @@ export default function Ambulance() {
             <span>🚑</span> Emergency &amp; Referral Support
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-3">
-            Dristi Foundation Ambulance
+            Drishti Foundation Ambulance
           </h1>
           <p className="text-red-100 text-sm sm:text-base max-w-2xl mx-auto mb-8">
             No login required to request our ambulance. For life-threatening emergencies,

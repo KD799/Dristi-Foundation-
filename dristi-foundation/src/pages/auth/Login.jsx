@@ -27,6 +27,7 @@ export default function Login({ adminOnly = false }) {
   const [resetSent, setResetSent] = useState(false);
   const mfaStartedForUser = useRef(null);
   const mfaInputRef = useRef(null);
+  const submittingRef = useRef(false);
   const needsOwnerApproval = role === "admin" && !adminMfaEnabled;
 
   useEffect(() => {
@@ -73,10 +74,13 @@ export default function Login({ adminOnly = false }) {
   }, [navigate]);
 
   useEffect(() => {
-    if (!user || authLoading) return;
+    if (!user || authLoading || submittingRef.current) return;
     if (adminOnly) {
+      if (role === null) return;
       if (role !== "admin") {
-        navigate("/events", { replace: true });
+        // Never redirect from /admin/login into the citizen portal — show why
+        setError("This account is not authorized for administrator access.");
+        return;
       } else if (!adminMfaEnabled) {
         return;
       } else if (assuranceLevel === "aal2") {
@@ -88,6 +92,7 @@ export default function Login({ adminOnly = false }) {
       }
       return;
     }
+    if (role === null) return;
     if (role === "admin") {
       navigate(
         adminMfaEnabled && assuranceLevel === "aal2" ? "/admin" : "/admin/login",
@@ -112,6 +117,7 @@ export default function Login({ adminOnly = false }) {
     event.preventDefault();
     setError("");
     setLoading(true);
+    submittingRef.current = true;
 
     try {
       const { data, error: authError } = await supabase.auth.signInWithPassword({
@@ -121,11 +127,24 @@ export default function Login({ adminOnly = false }) {
       if (authError) throw authError;
       if (!data.user) throw new Error("Authentication failed. Please try again.");
 
-      const { data: profile, error: profileError } = await supabase
+      let { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("role, admin_mfa_enabled")
         .eq("id", data.user.id)
         .maybeSingle();
+
+      // Detect if the DB schema hasn't added admin_mfa_enabled yet
+      let missingMfaColumn = false;
+      if (profileError && /admin_mfa_enabled/i.test(profileError.message || "")) {
+        missingMfaColumn = true;
+        const retry = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", data.user.id)
+          .maybeSingle();
+        profile = retry.data ? { ...retry.data, admin_mfa_enabled: false } : null;
+        profileError = retry.error;
+      }
 
       if (profileError) {
         const { error: signOutError } = await supabase.auth.signOut();
@@ -134,7 +153,7 @@ export default function Login({ adminOnly = false }) {
             "Unable to verify account permissions or end this session. Close this browser session and contact the site administrator.",
           );
         }
-        throw new Error("Unable to verify account permissions. Please try again later.");
+        throw new Error(`Unable to verify account permissions: ${profileError.message}`);
       }
 
       const expectedRole = adminOnly ? "admin" : "user";
@@ -154,6 +173,11 @@ export default function Login({ adminOnly = false }) {
         );
       }
       if (adminOnly) {
+        if (missingMfaColumn) {
+          throw new Error(
+            "Your Supabase database is missing the `admin_mfa_enabled` column. Run supabase/schema.sql in the Supabase SQL Editor, then try again.",
+          );
+        }
         if (profile.admin_mfa_enabled !== true) {
           // Stay signed in so the pending admin can enroll their authenticator in Account Security
           return;
@@ -176,6 +200,7 @@ export default function Login({ adminOnly = false }) {
       }
       setError(message);
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -250,7 +275,7 @@ export default function Login({ adminOnly = false }) {
             <span className="text-2xl">{adminOnly ? "🛡️" : "👤"}</span>
           </div>
           <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
-            Dristi Foundation
+            Drishti Foundation
           </span>
           <h1 className="text-2xl font-bold tracking-tight mt-3">
             {adminOnly ? "Administrator sign in" : "Sign in"}
