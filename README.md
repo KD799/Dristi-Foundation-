@@ -1,199 +1,218 @@
+<div align="center">
+
 # Dristi Foundation
 
-A full-stack web application that lets a community foundation share its work and manage citizen registrations online.
+**Empowering Communities, Enlightening Lives**
 
-The public site presents programs and announcements. Authenticated citizens can apply for services and track their applications. Administrators manage programs and review submissions.
+A full-stack community foundation web platform for Kumarghat, Tripura — combining public awareness, citizen service applications, emergency ambulance dispatch, and MFA-protected administration.
 
-**Live application:** [dristi-foundation.vercel.app](https://dristi-foundation.vercel.app/)
+[![Live Website](https://img.shields.io/badge/Live%20Website-dristi--foundation.vercel.app-4F46E5?style=for-the-badge&logo=vercel&logoColor=white)](https://dristi-foundation.vercel.app/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 
----
+### 🌐 [Visit Live Application → https://dristi-foundation.vercel.app/](https://dristi-foundation.vercel.app/)
 
-## Table of Contents
-
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Architecture](#architecture)
-- [Security Model](#security-model)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [Supabase Setup](#supabase-setup)
-- [Administrator Access](#administrator-access)
-- [Available Scripts](#available-scripts)
-- [Deployment](#deployment)
-- [Production Checklist](#production-checklist)
-- [Troubleshooting](#troubleshooting)
+</div>
 
 ---
 
-## Features
+## Overview
 
-### Public site
-- Responsive home, About, Work, Updates, and Atelier North pages.
+**Dristi Foundation** serves communities across Tripura through healthcare, education, and emergency relief programs. This web application digitizes the foundation's entire workflow:
 
-### Citizen portal
-- Account registration and sign-in with email confirmation.
-- Event listings.
-- Eye camp and book program applications.
-- Custom update applications.
-- Application status tracking.
+- **Visitors** can explore foundation initiatives, read public updates, browse field work stories, and request the **emergency ambulance without logging in**.
+- **Citizens** can create an account, register for **eye checkup camps**, apply for **free books & study materials**, submit **update-linked applications**, and track live approval status.
+- **Administrators** manage public updates, field work stories, events, citizen registrations, and live **ambulance availability & dispatch** inside a TOTP MFA-protected dashboard.
 
-### Administration
-- Protected dashboard for managing events and posts.
-- Review of citizen registrations.
-- MFA-gated administrator operations.
+---
 
-### Media and data
-- Supabase Postgres for application data.
-- Supabase Storage for published images.
+## Key Features
+
+### 🌍 Public Experience
+- **Home** — Hero showcase, quick citizen & emergency ambulance actions, focus areas, recent updates, and field work highlights.
+- **About & Our Work** — Foundation mission and dynamic field-story gallery filterable by initiative (*Eye Camps*, *Book Distribution*, *Flood Relief*, *Community*).
+- **Updates** — Official announcements and notices published by admins, with optional direct application CTAs.
+- **Emergency Ambulance (`/ambulance`)** — Direct hotline click-to-call (`+91 94363 39972`), live availability indicator, urgency selection (*Critical*, *Urgent*, *Scheduled*), and **guest booking** (no login required).
+
+### 👤 Citizen Portal
+- **Authentication & Account Security** — Email/password signup and sign-in, password reset, and optional TOTP authenticator setup (`/account/security`).
+- **Events & Applications** — Dedicated forms for **Eye Checkup Camps**, **Free Book Distribution**, and dynamic **Update Applications**.
+- **My Applications (`/my-applications`)** — Live status tracking (*Pending*, *Approved*, *Rejected*) with printable acknowledgment slips and linked ambulance requests.
+
+### 🛡️ Admin Panel *(MFA + AAL2 Protected)*
+- **Dashboard (`/admin`)** — Live counts for posts, events, registrations, pending approvals, and pending ambulance requests.
+- **Manage Posts (`/admin/posts`)** — Create, edit, and delete both **Public Updates** and **Our Work** stories with Supabase Storage image uploads.
+- **Manage Events (`/admin/events`)** — Create and toggle registration for eye camps, book drives, flood relief, and community programs.
+- **Registrations (`/admin/registrations`)** — Review, filter, approve, or reject citizen applications.
+- **Manage Ambulance (`/admin/ambulance`)** — Toggle single-ambulance availability, update vehicle/driver details, click-to-call patients, and track requests from `pending` → `approved` → `dispatched` → `completed` / `cancelled`.
+
+---
+
+## Role-Based Access & Security
+
+Authorization is enforced **in Postgres with Row Level Security (RLS)** — client-side route guards only handle navigation UX.
+
+| Capability | Visitor (Guest) | Citizen (`user`) | Admin (`admin` + MFA `aal2`) |
+| --- | :---: | :---: | :---: |
+| Home, About, Our Work, Updates | ✅ | ✅ | ✅ |
+| View Ambulance Status & Submit Guest Request | ✅ | ✅ | ✅ |
+| Register for Camps / Apply for Books | ❌ | ✅ | ✅ |
+| Read Own Applications & Ambulance Requests | ❌ | ✅ | ✅ |
+| Create / Edit / Delete Posts & Events | ❌ | ❌ | ✅ |
+| View & Manage All Registrations & Dispatch | ❌ | ❌ | ✅ |
+
+**Security highlights:**
+- `public.is_admin()` requires `role = 'admin'`, `admin_mfa_enabled = true`, **and** a verified `aal2` TOTP session.
+- Guest ambulance bookings allow anonymous `INSERT` only (`status = 'pending'`) with **no anonymous `SELECT`**, protecting patient privacy.
+- Admin sign-in lives on a dedicated, unlinked route (`/admin/login`) with generic error handling on citizen sign-in.
+- Storage uploads to `post-images` are restricted to admins and validated image MIME types (`jpeg`, `png`, `webp`, max 5 MB).
 
 ---
 
 ## Tech Stack
 
-| Area | Technologies |
+| Layer | Technologies |
 | --- | --- |
-| UI | React 19, JavaScript, Tailwind CSS 4 |
-| Routing | React Router 7 |
-| Build tooling | Vite 8 |
-| Backend | Supabase Auth, Postgres, Row Level Security, Storage |
-| Hosting | Vercel |
+| **Frontend** | React 19, JavaScript (ESM), Tailwind CSS 4 |
+| **Routing** | React Router 7 |
+| **Build Tool** | Vite 8 |
+| **Backend & Database** | Supabase (PostgreSQL, Row Level Security, Triggers) |
+| **Authentication** | Supabase Auth (Email/Password, Password Reset, TOTP MFA) |
+| **File Storage** | Supabase Storage (`post-images` bucket) |
+| **Deployment** | Vercel (with SPA rewrites & security headers via `vercel.json`) |
 
 ---
 
-## Architecture
+## Project Structure
 
 ```text
-src/
-├── components/   Shared navigation, footer, cards, and loading UI
-├── config/       Organization details and application form templates
-├── context/      Authentication, profile, role, and MFA state
-├── pages/
-│   ├── public/   Public foundation pages
-│   ├── user/     Citizen portal and application flows
-│   └── admin/    Event, post, and registration management
-├── routes/       Protected citizen and administrator routes
-└── services/     Supabase client and data-access modules
-
-supabase/
-└── schema.sql    Database schema, policies, functions, and Storage setup
+dristi-foundation/
+├── public/
+│   └── logo.jpg
+├── src/
+│   ├── components/            # Navbar, Footer, PostCard, EventCard, Loader
+│   ├── config/                # orgInfo.js, applicationForms.js
+│   ├── context/               # AuthContext.jsx (session, profile, role, MFA level)
+│   ├── pages/
+│   │   ├── public/            # Home, About, OurWork, Updates, Ambulance
+│   │   ├── auth/              # Login (citizen & adminOnly), Signup
+│   │   ├── user/              # Events, EyeCampForm, BookApplyForm, UpdateApplicationForm, MyApplications, AccountSecurity
+│   │   └── admin/             # Dashboard, ManagePosts, ManageEvents, ManageAmbulance, Registrations
+│   ├── routes/                # ProtectedRoute.jsx, AdminRoute.jsx
+│   ├── services/              # supabaseClient, postService, eventService, registrationService, ambulanceService
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
+├── supabase/
+│   ├── schema.sql             # Complete rerunnable DB schema, RLS, triggers & storage
+│   └── migrations/
+│       └── 20261226_add_ambulance.sql
+├── .env.example
+├── vercel.json
+├── vite.config.js
+└── package.json
 ```
 
-The browser talks to Supabase directly using the publishable (anon) key. All data access is enforced by Row Level Security (RLS) policies in Postgres.
-
 ---
 
-## Security Model
+## Database Schema
 
-| Layer | Responsibility |
+| Table | Purpose |
 | --- | --- |
-| **Row Level Security** | The authorization boundary. Every read and write is checked in the database. |
-| **Route guards (client)** | Navigation UX only. They are **not** a security control. |
-| **Supabase Auth** | Email/password authentication with email confirmation and a 12-character password minimum. |
-| **Administrator MFA** | Admin operations require the `admin` role, the `admin_mfa_enabled` flag, and an MFA-authenticated (`aal2`) session. |
-| **Security headers** | `vercel.json` sets the SPA fallback and response headers, including a Content Security Policy. |
-
-### Roles
-
-| Role | How it is assigned | Access |
-| --- | --- | --- |
-| `user` | Default for every new account | Citizen portal and own applications |
-| `admin` | Granted manually by the project owner after identity verification | Admin dashboard, subject to MFA checks |
-
-> **Important:** Never place a Supabase service-role key in frontend code or in any `VITE_` variable. Anything prefixed with `VITE_` is bundled into the browser.
+| `profiles` | User profile metadata, `role` (`user` / `admin`), and `admin_mfa_enabled` |
+| `posts` | Public updates (`type = 'update'`) and field work stories (`type = 'our_work'`), with optional dynamic application fields |
+| `events` | Camps and programs (`eye_camp`, `book_distribution`, `flood_relief`, `other`) |
+| `registrations` | Citizen applications linked to an event or update post (`pending` / `approved` / `rejected`) |
+| `ambulance_status` | Single-row live status for the foundation ambulance (availability, vehicle, driver, hotline) |
+| `ambulance_requests` | Guest & citizen ambulance dispatch requests (`pending` → `approved` → `dispatched` → `completed` / `cancelled`) |
 
 ---
 
-## Getting Started
+## Getting Started (Local Development)
 
 ### Prerequisites
+- **Node.js** LTS and **npm**
+- A **Supabase** project
 
-- Node.js (LTS) and npm
-- A [Supabase](https://supabase.com/) project
+### 1. Install dependencies
+```bash
+cd dristi-foundation
+npm install
+```
 
-### Installation
-
-1. **Install dependencies**
-
-   ```sh
-   npm install
-   ```
-
-2. **Configure environment variables**
-
-   Copy `.env.example` to `.env` and fill in your Supabase project values (see [Environment Variables](#environment-variables)).
-
-3. **Set up the database**
-
-   Run `supabase/schema.sql` in the Supabase SQL Editor (see [Supabase Setup](#supabase-setup)).
-
-4. **Start the development server**
-
-   ```sh
-   npm run dev
-   ```
-
-   Vite prints the local URL in the terminal. Supabase-backed features require a configured project and schema.
-
----
-
-## Environment Variables
-
-| Variable | Description |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Your Supabase project URL, e.g. `https://your-project.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | Your Supabase publishable (anon) key |
-
+### 2. Configure environment variables
+Copy `.env.example` to `.env` and add your public Supabase credentials:
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+VITE_SUPABASE_ANON_KEY=your-supabase-anon-or-publishable-key
+```
+
+> Never commit `.env` or expose a Supabase `service_role` key in frontend code.
+
+### 3. Set up the database
+Run [`supabase/schema.sql`](supabase/schema.sql) in the **Supabase SQL Editor**. It is rerunnable and sets up all tables, RLS policies, helper functions, triggers, ambulance tables, and the `post-images` Storage bucket.
+
+### 4. Start the development server
+```bash
+npm run dev
 ```
 
 ---
 
-## Supabase Setup
+## Administrator Setup
 
-`supabase/schema.sql` is the complete, rerunnable setup script. It creates and configures:
-
-- Application tables
-- The user profile trigger
-- Row Level Security policies
-- Administrator MFA checks
-- The public `post-images` Storage bucket
-
-It also repairs existing projects, so no separate migration files are required.
-
-### Authentication settings
-
-In **Supabase → Authentication**:
-
-- Keep **email confirmation enabled**.
-- Set the production **Site URL** and allowed **redirect URLs**.
-- Use a **12-character password minimum**, matching the application.
-
-The application uses email/password authentication. Phone numbers are optional contact details only.
+1. Create a user account via `/signup` (or Supabase → Authentication → Users).
+2. Grant the `admin` role in **Supabase SQL Editor**:
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where id = (select id from auth.users where email = 'admin@example.com');
+   ```
+3. Sign in at **`/admin/login`**, go to **`/account/security`**, and enroll your authenticator app (Google / Microsoft Authenticator).
+4. After verifying the authenticator setup, enable admin MFA access:
+   ```sql
+   update public.profiles
+   set admin_mfa_enabled = true
+   where id = (select id from auth.users where email = 'admin@example.com');
+   ```
+5. Sign in at **`/admin/login`** using your email, password, and 6-digit authenticator code to access `/admin`.
 
 ---
 
-## Available Scripts
+## Scripts
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run lint` | Run lint checks |
-| `npm run build` | Create a production build |
-| `npm audit` | Check dependencies for known vulnerabilities (run periodically) |
+```bash
+npm run dev      # Start local Vite dev server
+npm run build    # Create production build in dist/
+npm run preview  # Preview production build locally
+npm run lint     # Run oxlint checks
+```
+
+---
+
+## Deployment (Vercel)
+
+1. Import the repository into **Vercel** and set the Root Directory to `dristi-foundation` (if deploying from the monorepo root).
+2. Add environment variables:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. In **Supabase → Authentication → URL Configuration**, add your production domain (`https://dristi-foundation.vercel.app`) to **Site URL** and **Redirect URLs**.
+4. `vercel.json` handles SPA routing and security headers automatically.
 
 ---
 
-## Deployment
+## Contact
 
-The application is deployed on [Vercel](https://vercel.com/).
-
-1. Import the repository into Vercel.
-2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as project environment variables.
-3. In Supabase, configure the production domain and email-confirmation redirects.
-4. Deploy.
-
-`vercel.json` provides the SPA fallback and security response headers, including the Content Security Policy. Update the policy only when intentionally adding another trusted resource host.
+**Dristi Foundation**
+- **Location:** Kumarghat, Tripura
+- **Email:** [drishtifoundation2018@gmail.com](mailto:drishtifoundation2018@gmail.com)
+- **Phone / Ambulance Hotline:** [+91 94363 39972](tel:+919436339972)
+- **Live Site:** [https://dristi-foundation.vercel.app/](https://dristi-foundation.vercel.app/)
 
 ---
+
+<div align="center">
+  Built with care for community service in Tripura.
+</div>
