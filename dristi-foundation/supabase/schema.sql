@@ -77,8 +77,8 @@ as $$
   and coalesce((select auth.jwt() ->> 'aal') = 'aal2', false);
 $$;
 
-revoke all on function public.is_admin() from public;
-grant execute on function public.is_admin() to anon, authenticated;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -98,6 +98,8 @@ begin
   return new;
 end;
 $$;
+
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
@@ -205,10 +207,6 @@ set file_size_limit = 5242880,
 where id = 'post-images';
 
 drop policy if exists "Anyone can view post images" on storage.objects;
-create policy "Anyone can view post images"
-  on storage.objects for select
-  to anon, authenticated
-  using (bucket_id = 'post-images');
 
 drop policy if exists "Admins can upload post images" on storage.objects;
 create policy "Admins can upload post images"
